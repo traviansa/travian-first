@@ -26,15 +26,24 @@ RUN a2enmod rewrite headers
 # Set working directory
 WORKDIR /var/www/html
 
-# Runtime source code is bind-mounted by docker-compose.
-# Keep only minimal folder bootstrap inside the image.
-RUN mkdir -p /var/www/html/var
+# Copy application files
+COPY . .
 
-# Configure Apache to use /var/www/html as DocumentRoot
-RUN sed -i 's!/var/www/html!/var/www/html!g' /etc/apache2/sites-available/000-default.conf
+# Create necessary directories
+RUN mkdir -p /var/www/html/var && \
+    chmod -R 755 /var/www/html && \
+    chmod -R 777 /var/www/html/var
 
-# Expose Apache port
-EXPOSE 80
+# Configure Apache
+RUN sed -i 's!/var/www/html!/var/www/html!g' /etc/apache2/sites-available/000-default.conf && \
+    sed -i 's/Listen 80/Listen 0.0.0.0:8080/' /etc/apache2/ports.conf && \
+    echo '<Directory /var/www/html>' >> /etc/apache2/conf-available/docker-php.conf && \
+    echo '    AllowOverride All' >> /etc/apache2/conf-available/docker-php.conf && \
+    echo '    Require all granted' >> /etc/apache2/conf-available/docker-php.conf && \
+    echo '</Directory>' >> /etc/apache2/conf-available/docker-php.conf
+
+# Expose port (Railway uses 8080)
+EXPOSE 8080
 
 # Start Apache
 CMD ["apache2-foreground"]
